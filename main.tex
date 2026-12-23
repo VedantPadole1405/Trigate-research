@@ -1,0 +1,622 @@
+\documentclass{article}
+\usepackage{silence}
+\WarningFilter{latex}{Command \showhyphens}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsfonts}
+\usepackage{booktabs}
+\usepackage{graphicx}
+
+% if you need to pass options to natbib, use, e.g.:
+%     \PassOptionsToPackage{numbers, compress}{natbib}
+% before loading neurips_2026
+
+% The authors should use one of these tracks.
+% Before accepting by the NeurIPS conference, select one of the options below.
+% 0. "default" for submission
+\usepackage[preprint]{neurips_2026}
+% the "default" option is equal to the "main" option, which is used for the Main Track with double-blind reviewing.
+% 1. "main" option is used for the Main Track
+%  \usepackage[main]{neurips_2026}
+% 2. "position" option is used for the Position Paper Track
+%  \usepackage[position]{neurips_2026}
+% 3. "eandd" option is used for the Evaluations & Datasets Track
+ % \usepackage[eandd]{neurips_2026}
+% 4. "creativeai" option is used for the Creative AI Track
+%  \usepackage[creativeai]{neurips_2026}
+% 5. "sglblindworkshop" option is used for the Workshop with single-blind reviewing
+ % \usepackage[sglblindworkshop]{neurips_2026}
+% 6. "dblblindworkshop" option is used for the Workshop with double-blind reviewing
+%  \usepackage[dblblindworkshop]{neurips_2026}
+% 7. "education" option is used for the Education Track
+%  \usepackage[education]{neurips_2026}
+
+
+% After being accepted, the authors should add "final" behind the track to compile a camera-ready version.
+% 1. Main Track
+ % \usepackage[main, final]{neurips_2026}
+% 2. Position Paper Track
+%  \usepackage[position, final]{neurips_2026}
+% 3. Evaluations & Datasets Track
+ % \usepackage[eandd, final]{neurips_2026}
+% 4. Creative AI Track
+%  \usepackage[creativeai, final]{neurips_2026}
+% 5. Workshop with single-blind reviewing
+%  \usepackage[sglblindworkshop, final]{neurips_2026}
+% 6. Workshop with double-blind reviewing
+%  \usepackage[dblblindworkshop, final]{neurips_2026}
+% Note. For the workshop paper template, both \title{} and \workshoptitle{} are required, with the former indicating the paper title shown in the title and the latter indicating the workshop title displayed in the footnote.
+% For workshops (5., 6.), the authors should add the name of the workshop, "\workshoptitle" command is used to set the workshop title.
+% \workshoptitle{WORKSHOP TITLE}
+% 7. Education Track
+% \usepackage[education, final]{neurips_2026}
+
+% "preprint" option is used for arXiv or other preprint submissions
+ % \usepackage[preprint]{neurips_2026}
+
+% to avoid loading the natbib package, add option nonatbib:
+%    \usepackage[nonatbib]{neurips_2026}
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage{hyperref}       % hyperlinks
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{xcolor}         % colors
+
+% Note. For the workshop paper template, both \title{} and \workshoptitle{} are required, with the former indicating the paper title shown in the title and the latter indicating the workshop title displayed in the footnote. 
+\title{Beyond Memory Retrieval: Tool-Conditioned Gated Memory for Efficient LLM Agents}
+
+
+% The \author macro works with any number of authors. There are two commands
+% used to separate the names and addresses of multiple authors: \And and \AND.
+%
+% Using \And between authors leaves it to LaTeX to determine where to break the
+% lines. Using \AND forces a line break at that point. So, if LaTeX puts 3 of 4
+% authors names on the first line, and the last on the second line, try using
+% \AND instead of \And before the third author name.
+
+
+\author{%
+  Vedant Jayant Padole \\
+  American Express \\
+  Phoenix, Arizona, USA
+}
+
+\begin{document}
+
+
+\maketitle
+
+
+\begin{abstract}
+The Model Context Protocol (MCP) allows Large Language Model (LLM) agents to connect with other applications and tools. However, excess tool description, duplicate search results, and overlapping tool capability create more compute cost and delay response times. Currently existing memory systems only handle retention of information and retrieval, without memory management related to the tools available. We present \textbf{TriGate-MCP}, which consists of three permission gates: the Input Gate (IG) which controls what tools a memory item is associated with; the Forget Gate (FG) which determines when to remove memory items; and the Output Gate (OG) which appends information to the available tools before they are used. In contrast to conventional systems which focus on passive retrieval of memory, TriGate-MCP aims to enhance tool use in order to decrease both time and token cost.
+\end{abstract}
+
+
+
+\section{Introduction}
+LLMs like OpenAI’s ChatGPT and Anthropic’s Claude use tool integrations to connect to other applications, services, and data. MCP or the Model Context Protocol is a means to standardise how LLM based agents interface with other applications, tools, and data, to perform more complex, multi step workflows.
+
+As more and more agentic systems are created and used, managing context when multiple tools are used becomes harder and results in redundant queries and tool calls being made. This can also increase tool latency. Memory management systems currently in use focus on storing, retrieving and consolidating pieces of information. How best to simultaneously optimize both tool call parameters and what context is stored in memory is still open to question.
+
+Information related to what the user is trying to accomplish and tool parameter definitions should be given preference in any memory management process. For example, in a flight booking system user inputs such as ‘where’, ‘when’ and ‘how many’ are tool parameters. Storing and updating this information on the fly to auto populate the tool input form can eliminate redundant context lookups and parameters generation.
+
+We introduce \textbf{TriGate-MCP}, a tool-aware memory management system. TriGate-MCP consists of three separate gates with individual access permissions; the Input Gate, the Forget Gate and the Output Gate. The Input Gate controls the memory of a tool based on the user’s input and parameters of the tool. The Forget Gate resolves any conflicting or outdated information to keep the user’s context up to date. The Output Gate enriches the LLM-facing tool interface or a separate context block with validated information.
+
+Our approach shifts memory management from passive information
+retention toward active optimization of agent-tool interactions.
+\paragraph{Contributions.}
+The primary contributions of this work are:
+
+\begin{itemize}
+
+    \item Memory architecture with tool conditional access and separate admission, reconciliation and retrieval gates.
+
+    \item User intent and tool schema conscious admission and retrieval gates to resolve context dependent inconsistencies in memory.
+
+    \item Mechanism to add proven and validated contextual memory to tool interfaces dynamically.
+
+    \item A cost objective and evaluation design covering tool calls, tokens, latency and errors.
+
+\end{itemize}
+\section{Related Work}
+\label{sec:related_work}
+
+\subsection{Persistent Memory in LLM Agents}
+MemGPT \citep{packer2023memgpt} implements hierarchical memory to extend LLM context windows. Mem0 \citep{chhikara2025mem0} pulls, condenses and provides memory access to LLMs. A-Mem \citep{xu2025amem} structures dynamic and connected memory records. These works focus on persistent contextual memory. TriGate-MCP on the other hand, studies how user specific memory can be updated, filtered and reconciled based on external tool needs.
+
+\subsection{Gated Memory and Admission Control}
+A-MAC \citep{zhang2026amac} formulates whether a memory should be admitted based on its perceived utility, uncertainty, novelty, and recency of the memory as well as its content type. SAGE \citep{wang2026sage} uses an adaptive novelty gate to identify memories as either new, redundant or uncertain. Selective memory admittance is the most direct antecedent of this line of work. To this end, TriGate-MCP, additionally takes into account descriptions, parameters and validation schemas of the external tools to further control user specific memory updates, filtering and reconciliation.
+
+\subsection{Schema-Guided State Tracking}
+Task-oriented dialogue systems have also explored state tracking of various parameters. TRADE \citep{wu2019trade} tracks the values of several slots by employing a slot gate in combination with a shared state generator. SOM-DST \citep{kim2020somdst} uses similar logic to determine slot actions and memory overwrites. In Schema-Guided Dialogue \citep{rastogi2019sgd}, descriptions of various intents and slots are used to track the state of the conversation. These ideas have clearly been previously explored. Our goal with TriGate-MCP is to evaluate their use with persistent user memory across multiple sessions and the dynamic external tools with memory admission, reconciliation and argument grounding.
+
+\subsection{Tool Interfaces and Dynamic Tool Management}
+MemTool \citep{lumer2025memtool} manages short term tool contexts during conversations. ToolAtlas \citep{fang2026toolatlas} documents and structures tool capabilities. Trace-Free+ \citep{guo2026tracefree} creates more complete descriptions and parameter schemas of various tools. Hasan et al. \citep{hasan2026mcpsmells} evaluate how various tool descriptions affect effectiveness and cost of agents. The Berkeley Function Calling Leaderboard \citep{patil2025bfcl} evaluates function calls and state of an agent. While these works focus on selection and argument generation of a tool, we focus on the lifecycle management of a persistent user specific tool context memory.
+
+\subsection{Memory for Tool Use}
+Mem2ActBench \citep{shen2026mem2actbench} evaluates whether agents use long-term memory to select tools and ground their parameters. MemToolAgent \citep{er2026memtoolagent} reuses past tool-use experience, including critiques of failures, as in-context examples. \citet{yoon2026latent} study preference modeling for personalized tool calling across sessions. \citet{dabas2026tooldrift} show that stored preferences can shift tool arguments in contexts where they do not apply, which motivates strict scope checks. CraniMem \citep{mody2026cranimem} also uses gating in a bounded agent memory.
+
+\subsection{Research Gap}
+Work already exists on filtering memory admission, schema guided dialogue state tracking and on the fly tool management. Relatively less effort has been spent studying when memory should be updated, and how arguments of external tools should be generated based on user intent. TriGate-MCP is an architecture which uses three gates, each to regulate memory update, filtering and argument generation of external tools. It integrates considerations of semantic relevance, conformance to the tool schema, context, and time limits. We assume this structure will avoid useless memory updates, as well as use of stale arguments by tools. This however remains to be evaluated.
+
+\section{Methodology}
+\label{sec:methodology}
+
+We propose \textbf{TriGate-MCP}, a memory management framework to enhance the performance of Large Language Model (LLM) agents when interacting with external tools. While traditional memory management frameworks focus on the relevance of the memory to conversation, TriGate-MCP determines memory management based on user intent, parameter schemas of tools, and current situational context.
+
+This architecture consists of three components; the Input Gate (IG), the Forget Gate (FG) and the Output Gate (OG), each with separate privileges. Memory addition is the responsibility of the Input Gate. Reconciling memory is performed by the Forget Gate. The Output Gate handles read-only enrichment of LLM-facing tool views or a separate context block.
+
+\subsection{Problem Formulation}
+
+Let the set of available tools at interaction step $t$ be:
+
+\begin{equation}
+    \mathcal{T}_t = \{T_1,T_2,\ldots,T_n\}.
+\end{equation}
+
+Each tool $T_i$ is represented as:
+
+\begin{equation}
+    T_i = (d_i,\mathcal{P}_i,\mathcal{K}_i,\ell_i),
+\end{equation}
+
+where $d_i$ represents the tool description and
+$\mathcal{P}_i$ denotes its input parameter schema. The optional set $\mathcal{K}_i$ contains provider-defined contextual fields (with the same descriptor structure as input parameters), and $\ell_i$ is a provider-defined eligibility predicate over those fields. Define $\mathcal{D}_i=\mathcal{P}_i\cup\mathcal{K}_i$. Contextual fields are not transmitted as tool arguments. The input parameter schema is:
+
+\begin{equation}
+    \mathcal{P}_i = \{p_{i1},p_{i2},\ldots,p_{ik_i}\}.
+\end{equation}
+
+Each parameter is characterized by its name, description,
+data type, and validation constraints:
+
+\begin{equation}
+    p_{ij} = (k_{ij},d_{ij},\tau_{ij},\mathcal{C}_{ij}).
+\end{equation}
+
+Given a user query $q_t$ and interaction history $H_t$,
+the inferred user intent is defined as:
+
+\begin{equation}
+    I_t = f_{\theta}(q_t,H_t),
+\end{equation}
+
+where $f_{\theta}$ represents an intent extraction model.
+
+The persistent memory at interaction step $t$ is represented as:
+
+\begin{equation}
+    \mathcal{M}_t = \{m_1,m_2,\ldots,m_l\}.
+\end{equation}
+
+Each memory record is defined as:
+
+\begin{equation}
+    m_j = (k_j,v_j,c_j,t_j,\rho_j,s_j,a_j,e_j),
+\end{equation}
+
+where $k_j$ denotes the parameter key, $v_j$ its value,
+$c_j$ its contextual scope, $t_j$ its timestamp,
+$\rho_j$ its confidence score, $s_j$ its provenance, $a_j\in\{0,1\}$ its active status, and $e_j$ its expiration timestamp (possibly $+\infty$). Let $c_j=(u_j,b_j,g_j,h_j)$ encode the user, account (or an explicitly account-independent scope), scope level and scope identifier. Scope levels are persistent, session and task; identifiers distinguish sessions and tasks. The current context $c_t$ identifies the user, account, session and task. A record is applicable only if its user and account match (or account independence is explicitly allowed), and its session or task identifier matches when required. Denote this predicate by $J(c_j,c_t)$. For applicable records, task scope takes precedence over session scope, which takes precedence over persistent scope. Unknown scope is not eligible for persistent admission or automatic reuse. A temporary request creates a scoped record and never overwrites a persistent preference; a persistent change requires evidence of durable intent. Task and session records expire on completion or configured timeout. Let $\Delta_j(t)\geq0$ denote elapsed wall-clock time since record creation or last verified refresh, not the number of interaction steps.
+
+For an incoming user interaction, candidate memory records
+are extracted using:
+
+\begin{equation}
+    \mathcal{X}_t = g_{\phi}(q_t,H_t,I_t).
+\end{equation}
+
+Here, $g_{\phi}$ represents the candidate information
+extraction function.
+
+The goal is to maintain the minimum amount of information required for tool use. This saves computation and memory and reduces tool redundancy.
+\subsection{Input Gate (IG)}
+\label{subsec:input_gate}
+
+The Input Gate decides which pieces of user information get written to the memory store. Only information which helps the agent fulfill the user’s purpose and the format of the parameters of the agent’s tools are allowed through.
+
+The Input Gate can only add data to the memory store. It cannot edit or delete previously recorded data.
+
+\subsubsection{User Intent Relevance}
+
+Let $E(\cdot)$ represent a semantic embedding function.
+The semantic similarity between two representations is
+defined as normalized cosine similarity:
+
+\begin{equation}
+    S(a,b) =
+    \frac{1}{2}
+    \left(
+    1+
+    \frac{E(a)^{\top}E(b)}
+    {\|E(a)\|_2\|E(b)\|_2}
+    \right).
+\end{equation}
+
+The relevance of a candidate memory record $x_t$ to the
+current user intent is computed as:
+
+\begin{equation}
+    R_I(x_t,I_t) = S(x_t,I_t).
+\end{equation}
+
+The higher the value of $R_I$ the more the information in long term memory matches what the user is currently trying to accomplish.
+
+\subsubsection{Intent-Conditioned Tool Relevance}
+
+Each tool is scored independently, avoiding dilution when unrelated tools are added to the registry:
+\begin{equation}
+w_i(I_t)=\sigma((S(I_t,T_i)-\mu_T)/\tau),
+\end{equation}
+where $\tau>0$ and $\mu_T$ are calibration parameters shared across tools or calibrated per tool family.
+\begin{equation}
+R_P(x_t)=\max_{i,\;p\in\mathcal D_i} w_i(I_t)S(x_t,p).
+\end{equation}
+The maximum over an empty set is defined as zero. The score of an existing tool is invariant to registry size, although adding a better match may increase the maximum. Semantic relevance is not a substitute for schema validation.
+
+\subsubsection{Information Novelty}
+
+Newness of memory is determined relative to similar pieces of memory which are related to the user’s goal.
+
+\begin{equation}
+    \mathcal{M}_t^{c}
+    =
+    \{m_j \in \mathcal{M}_t : c_j = c_{x_t}\}.
+\end{equation}
+
+The novelty score is defined as:
+
+\begin{equation}
+    N(x_t) =
+    1-\max_{m_j \in \mathcal{M}_t^{c}} S(x_t,m_j).
+\end{equation}
+
+If the contextual memory set is empty, $N(x_t)$ is
+assigned a value of one.
+
+Matching records are handled by the Forget Gate, regardless of novelty.
+
+\subsubsection{Input Gate Formulation}
+
+The Input Gate admission score is defined as:
+
+\begin{equation}
+\boxed{
+    G_I(x_t) =
+    \sigma(
+        \alpha_1R_I+
+        \alpha_2R_P+
+        \alpha_3N+
+        \alpha_4C+
+        b_I
+    )
+}
+\end{equation}
+
+where $C \in [0,1]$ denotes extraction confidence,
+$\alpha_1,\ldots,\alpha_4$ represent configurable or
+learnable weights, and $b_I$ is a bias parameter.
+
+The sigmoid activation function is defined as:
+
+\begin{equation}
+    \sigma(z)=\frac{1}{1+e^{-z}}.
+\end{equation}
+
+Let $V_I(x_t)$ be a binary eligibility predicate requiring an identifiable scope, an authorized and privacy-permitted write, a trusted source appropriate to the field, and at least one semantically matching field in $\mathcal D_i$ whose type and constraints accept the value and whose relevance exceeds a configured minimum. Define
+\begin{equation}
+\mathcal H(x)=\{m\in\mathcal M_t:k_m=k_x,\ c_m=c_x\}.
+\end{equation}
+Canonical semantic keys are used for matching. The admission decision is
+\begin{equation}
+A_I(x)=\begin{cases}
+\text{Ignore},&V_I(x)=0,\\
+\text{Reconcile},&\mathcal H(x)\ne\varnothing,\\
+\text{Insert},&G_I(x)\geq\theta_I,\\
+\text{Ignore},&\text{otherwise}.
+\end{cases}
+\end{equation}
+Cases are evaluated in order. Reconciliation bypasses the novelty-based admission threshold, but never the hard validation predicate. This permits valid corrections to existing records without admitting unvalidated candidates. The Input Gate inserts only unmatched admitted records, with $a_x=1$:
+\begin{equation}
+\mathcal M_t^+=\mathcal M_t\cup\{x\in\mathcal X_t:A_I(x)=\text{Insert}\}.
+\end{equation}
+Candidates are processed transactionally against the current state so that repeated keys within a batch are reconciled rather than inserted twice. The Forget Gate operates on $\mathcal M_t^+$ and validated reconciliation candidates; its output is $\overline{\mathcal M}_t$, which becomes $\mathcal M_{t+1}$.
+
+\subsubsection{Illustrative Example}
+
+Consider an agent with access to a flight reservation tool:
+
+\begin{equation}
+\begin{split}
+    \mathcal{P}_{flight} = \{
+        &\text{destination},
+        \text{travel\_date},\\
+        &\text{number\_of\_travelers},
+        \text{cabin\_class}
+    \}.
+\end{split}
+\end{equation}
+
+Suppose the user provides the following request:
+
+\begin{quote}
+    ``I want to travel to Paris with five travelers
+    in economy class.''
+\end{quote}
+
+The Input Gate extracts the following candidate
+parameter-value pairs:
+
+\begin{align}
+    x_1 &= (\text{destination},\text{Paris}),\\
+    x_2 &= (\text{number\_of\_travelers},5),\\
+    x_3 &= (\text{cabin\_class},\text{economy}).
+\end{align}
+
+These parameters have a higher relevance value because they belong to one of the agent’s relevant tools.
+
+For the candidate representing the number of travelers,
+consider the illustrative values:
+
+\begin{align}
+    R_I &= 0.85,\\
+    R_P &= 0.95,\\
+    N   &= 0.80,\\
+    C   &= 0.95.
+\end{align}
+
+Let the gate weights and bias be:
+
+\begin{equation}
+    \boldsymbol{\alpha} =
+    [1.2,2.0,0.8,0.8],
+    \qquad b_I=-2.5.
+\end{equation}
+
+The Input Gate score becomes:
+
+\begin{align}
+G_I(x_2)
+    &= \sigma(
+        1.2(0.85)+2.0(0.95) \nonumber\\
+    &\quad +0.8(0.80)+0.8(0.95)-2.5)\\
+    &= \sigma(1.82)\\
+    &\approx 0.861.
+\end{align}
+
+For a new record to be admitted, the score must meet $\theta_I=0.70$ and $V_I=1$. The example assumes task-scoped candidates and successful hard validation.
+
+Other, irrelevant parameters receive a lower value and priority.
+
+The numerical values presented in this example are
+illustrative and are not empirically estimated results.
+\subsection{Forget Gate (FG)}
+\label{subsec:forget_gate}
+
+The Forget Gate resolves conflicts and may update, deactivate or delete existing records. It may atomically replace or refresh a record only at the same canonical key and exact scope, using a candidate routed by the Input Gate. It cannot insert a new key--scope pair independently.
+
+\subsubsection{Contextual Conflict and Temporal Validity}
+
+For a reconciliation candidate $x\in\mathcal{X}_t$, we have
+\begin{equation}
+D_C(m_j,x)=
+\mathbf{1}[k_j=k_x]\mathbf{1}[c_j=c_x]
+\mathbf{1}[v_j\not\equiv_{k_j}v_x],
+\end{equation}
+where $\not\equiv_{k_j}$ indicates values that do not correspond to the same state after parameter specific normalization. No inconsistency is represented by a change in intent.
+
+The temporal distance of a record is calculated as
+\begin{equation}
+D_T(m_j,t)=1-\exp[-\lambda_{k_j}\Delta_j(t)],
+\end{equation}
+where $\lambda_{k_j}\geq0$ is the parameter specific rate of decay, with times in similar units. Explicit expiry is a hard condition; decay is a soft staleness feature.
+
+\subsubsection{Schema Compatibility and Future Utility}
+
+Let $\mathcal{B}_t(m_j)$ be the set of semantically associated fields from $\bigcup_i\mathcal D_i$.
+Then we can define
+\begin{equation}
+V_S(m_j,p_{ik})=
+\mathbf{1}[v_j\models(\tau_{ik},\mathcal{C}_{ik})].
+\end{equation}
+Schema incompatibility is
+\begin{equation}
+D_S(m_j,t)=
+\begin{cases}
+1-\max_{p\in\mathcal{B}_t(m_j)}V_S(m_j,p),
+& \mathcal{B}_t(m_j)\ne\varnothing,\\
+0,&\text{otherwise}.
+\end{cases}
+\end{equation}
+The fact that there is no tool available to use on a memory does not mean that the memory is incorrect. Incompatible associations are excluded from reuse; the record itself is not necessarily invalid for other tools.
+
+Let $U_F$ estimate valid reuse within a fixed future horizon. As an initial reproducible heuristic, use
+\begin{equation}
+U_F=\eta(1-e^{-n_j/\kappa})+(1-\eta)e^{-\delta_j/\kappa_r},
+\end{equation}
+where $n_j$ counts validated reuses in a fixed historical window, $\delta_j$ is elapsed time since last validated reuse (infinite if never reused), $\kappa,\kappa_r>0$, and $\eta\in[0,1]$. A calibrated classifier trained on future valid reuse labels is an alternative; the heuristic is not asserted to be a calibrated probability.
+
+\subsubsection{Forget Gate Formulation}
+
+\begin{equation}
+\boxed{
+\begin{aligned}
+G_F(m_j,x,t)=\sigma(&\beta_1D_C+\beta_2D_T\\
+&+\beta_3D_S+\beta_4(1-U_F)+b_F).
+\end{aligned}}
+\end{equation}
+The weights $\beta_r\geq0$ and bias $b_F$ are tunable parameters. If no reconciliation candidate exists, then $D_C=0$.
+
+Define $L_j=1$ if an authenticated deletion request or applicable retention policy requires permanent deletion, and zero otherwise. Define $B_j=1$ if the record has expired, its scope has ended, its provenance or authorization has been revoked for reuse, or a material same-scope conflict remains unresolved; otherwise $B_j=0$. A conflicting candidate is not resolved merely by a higher relevance score. Define $Q_F(m_j,x)=1$ only if $A_I(x)=\text{Reconcile}$, $V_I(x)=1$, the canonical key and exact scope match, and explicit correction or authoritative newer evidence establishes that $x$ supersedes $m_j$. For a same-value refresh, trusted newer verification is required. When evidence is ambiguous, $Q_F=0$ and the conflict is flagged for clarification.
+\begin{equation}
+A_F(m_j)=
+\begin{cases}
+\text{Delete},&L_j=1,\\
+\text{Replace},&D_C=1\land Q_F=1,\\
+\text{Refresh},&D_C=0\land Q_F=1,\\
+\text{Deactivate},&B_j=1,\\
+\text{Deactivate},&G_F\geq\theta_F,\\
+\text{Retain},&\text{otherwise}.
+\end{cases}
+\end{equation}
+The ordered rules are evaluated against the latest state. Replacement or refresh updates the existing key--scope record atomically, with active status restored only if the candidate is currently valid. Deletion removes the record; deactivation sets $a_j=0$ and preserves the record for authorized reconciliation. A retained inactive record remains inactive. The transitions for replacement and deletion, respectively, are
+\begin{align}
+\mathcal M'&=(\mathcal M\setminus\{m_j\})\cup\{x\},\\
+\mathcal M'&=\mathcal M\setminus\{m_j\}.
+\end{align}
+Here $\mathcal M$ is the working memory state initialized to $\mathcal M_t^+$. Deletion also invalidates derived cached views; it takes precedence over any same-step replacement. After processing, the resulting state is $\overline{\mathcal M}_t$.
+
+\subsection{Output Gate (OG)}
+\label{subsec:output_gate}
+
+The Output Gate has read only access to permanent memory. Using it, we construct descriptions of tools, with their context, prior to tool selection, and use permanent memory to supply missing tool arguments. Server definition of tools and access controls to those tools are unaltered.
+
+\subsubsection{Intent and Tool Relevance}
+
+Let
+\begin{align}
+R_I^O(m_j,I_t)&=S(m_j,I_t),\\
+R_D^O(m_j,T_i)&=S(m_j,d_i),\\
+R_P^O(m_j,T_i)&=\max_{p\in\mathcal D_i}S(m_j,p).
+\end{align}
+using the similarity function from the Input Gate.
+With no input or contextual fields, $R_P^O=0$.
+We define $R_C^O=\psi(c_j,I_t,H_t)\in[0,1]$ to represent contextual consistency and $R_T^O=1-D_T(m_j,t)$ to represent temporal freshness.
+
+\begin{equation}
+\boxed{
+\begin{aligned}
+G_O(m_j,T_i,t)=\sigma(&\gamma_1R_I^O+\gamma_2R_D^O\\
+&+\gamma_3R_P^O+\gamma_4R_C^O\\
+&+\gamma_5R_T^O+\gamma_6\rho_j+b_O).
+\end{aligned}}
+\end{equation}
+The coefficients $\gamma_r$ and bias $b_O$ are tunable parameters.
+
+Let $V_O(m_j,T_i,t)$ be a boolean predicate that checks if the state is active, $J(c_j,c_t)=1$ and the field is semantically and schema compatible, the time stamp is fresh, the source can be trusted, permission to disclose is granted and there is a tool relation to the given memory. Decision output is
+\begin{equation}
+A_O(m_j,T_i,t)=
+\mathbf{1}[G_O(m_j,T_i,t)\geq\theta_O]V_O(m_j,T_i,t).
+\end{equation}
+Admissible context is
+\begin{equation}
+\mathcal{M}_{i,t}^{O}=
+\{m_j\in\overline{\mathcal{M}}_t:A_O(m_j,T_i,t)=1\}.
+\end{equation}
+
+\subsubsection{Memory-Conditioned Dynamic Tool Enrichment}
+
+Eligibility fields $\mathcal K_i$ and provider predicate $\ell_i$ are defined in the problem formulation. Let $z_{i,t}$ be the partial assignment of validated contextual fields from $\mathcal M_{i,t}^O$. For each field, use the most specific applicable scope, then require agreement among all eligible values after normalization. If the field is missing, expired, conflicting, or insufficiently authoritative, leave it unknown. The predicate uses three-valued evaluation: it returns $1$ or $0$ only when the known evidence establishes the result, and $\bot$ otherwise. Tools without an eligibility predicate receive no eligibility annotation.
+
+\begin{equation}
+e_{i,t}=
+\begin{cases}
+\text{Eligible},&\ell_i(z_{i,t})=1,\\
+\text{Ineligible},&\ell_i(z_{i,t})=0,\\
+\text{Unknown},&\ell_i(z_{i,t})=\bot.
+\end{cases}
+\end{equation}
+
+The enriched description is given by
+\begin{equation}
+\boxed{
+\widetilde d_{i,t}=
+d_i\oplus h(e_{i,t},z_{i,t},I_t)
+}
+\end{equation}
+where $\oplus$ represents concatenation and $h$ is a serialization function that outputs eligibility explanation in compact form along with context suggestions if needed. In no case does it include text in unverified memories as instruction text in the enriched description. For unknown eligibility, it may explain what needs to be validated.
+
+The context-conditioned tool set is given by
+\begin{equation}
+\widetilde{\mathcal{T}}_t=
+\{(\widetilde d_{i,t},\mathcal{P}_i):T_i\in\mathcal{T}_t\}.
+\end{equation}
+Tool IDs and canonical schemas remain unchanged. Enriched descriptions are session-specific views, invalidated on changes to relevant memory, policy, account, or tool version. An alternative cache-oriented rendering retains the canonical tool descriptions and appends a compact structured context block after the stable prompt prefix:
+\begin{equation}
+\mathcal Q_t=\operatorname{serialize}\{(i,e_{i,t},z_{i,t}^{\rm min})\}_i,
+\end{equation}
+where $z_{i,t}^{\rm min}$ contains only authorized, necessary contextual fields. Both variants use identical validated evidence. The fixed-description variant may improve prefix cache reuse, but actual cache behavior is provider-dependent. We compare no enrichment, rewritten descriptions, and fixed descriptions with a late context block under cold and warm cache conditions. The serialized evidence is data, not executable instructions.
+
+\subsubsection{Parameter Grounding}
+
+For parameter $p_{ik}$ we define $G_O^{(k)}$ as $G_O$ with $R_P^O$ replaced by $S(m_j,p_{ik})$. Memories for eligible parameters are
+\begin{equation}
+\begin{split}
+\mathcal{E}_{ik,t}=\{m_j\in\mathcal{M}_{i,t}^{O}:&
+G_O^{(k)}\geq\theta_P,\\
+&V_S(m_j,p_{ik})V_K(m_j,p_{ik})=1\},
+\end{split}
+\end{equation}
+where $V_K$ verifies semantic equivalence and applicability scope.
+Let $\mathcal E^*_{ik,t}$ be the subset of $\mathcal E_{ik,t}$ at the highest applicable scope level. Define the normalized candidate values
+\begin{equation}
+\mathcal W_{ik,t}=\{\operatorname{norm}_{ik}(v_j):m_j\in\mathcal E^*_{ik,t}\}.
+\end{equation}
+The final argument is
+\begin{equation}
+\hat v_{ik}=\begin{cases}
+v^{\rm user}_{ik},&\text{explicit and valid},\\
+\bot,&\text{explicit but invalid},\\
+v,&\mathcal W_{ik,t}=\{v\},\\
+\bot,&\text{otherwise}.
+\end{cases}
+\end{equation}
+If multiple eligible values disagree within the highest applicable scope, the gate abstains regardless of score. The agent requests clarification or authoritative verification when the missing value is required. Explicit invalid input must not silently fall back to memory. Normalization must preserve or be converted back to the required schema representation. Before invocation, the complete argument object is checked against the canonical schema, including cross-parameter constraints. Provider authorization and eligibility checks remain mandatory.
+
+\subsubsection{Illustrative Example}
+
+Let’s use two mock tools as examples, which can only be used by Gold or Platinum members respectively. Let’s assume that we have verified memory indicating the account is on a Gold membership level.
+According to the provider’s business logic:
+\begin{align}
+\ell_{\mathrm{Gold}}(z_{t})&=1,\\
+\ell_{\mathrm{Platinum}}(z_{t})&=0.
+\end{align}
+The Output Gate adds ‘Applicable to the current account’ to the Gold tool description and ‘Not applicable to the current account’ to the Platinum tool description. This may allow the LLM to select the Gold tool without a redundant membership lookup. Missing, expired, conflicting or invalid membership evidence yields unknown eligibility. Annotations are advisory indicators to the LLM, not authorization decisions; the provider must independently enforce current eligibility and access control.
+
+\subsubsection{Interaction Cost Objective}
+
+Let $N_R$ count model--tool communication rounds (a parallel batch counts as one round), and $N_C$ count individual tool invocations, including retries. These are intentionally distinct but correlated: one measures sequential interaction depth and the other tool workload. Let $C_{\mathrm{tok}}$ count total model tokens consumed, $C_{\mathrm{lat}}$ measure end-to-end latency including gate processing, and $L_{\mathrm{err}}$ measure task, tool-selection and argument errors. Track cached and uncached input tokens separately, along with billed cost and memory operations. Let $\bar X=X/s_X$ for each metric $X$, with fixed positive normalization scales $s_X$ estimated on development workloads. The objective is
+\begin{equation}
+\begin{aligned}
+\min_{\Theta}\ \mathbb E[&\omega_1\bar N_R+\omega_2\bar N_C
++\omega_3\bar C_{\mathrm{tok}}\\
+&+\omega_4\bar C_{\mathrm{lat}}+\omega_5\bar L_{\mathrm{err}}],
+\end{aligned}
+\end{equation}
+where $\Theta$ denotes gate parameters and the rendering strategy; weights are nonnegative and calibrated on development workloads. Hard schema, privacy, authorization and conflict-abstention rules constrain feasible decisions. The expected reduction in rounds, tokens and latency is a hypothesis, not a guarantee. Compare all three rendering variants with the same tasks, model, tool registry, memory state and cache conditions; report task success, stale or conflicting reuse, cache hit rate, billed token cost, and latency. Also vary registry size to test admission-score invariance and include temporary preference overrides and membership changes.
+
+\section{Experimental Setup}
+This section describes planned experiments.
+
+\paragraph{Workloads.} Multi-session tasks with eligibility-restricted mock tools, in which the needed memory is correct, stale, missing, conflicting, out of scope or limited to one task. For argument grounding we also plan to use Mem2ActBench \citep{shen2026mem2actbench}.
+
+\paragraph{Baselines.} No memory; full interaction history; Mem0; a key-value store in which the newest value wins; and a rule-based version of the three gates without learned scores.
+
+\paragraph{Ablations.} Remove the Forget Gate checks, scope checks and enrichment one at a time, and compare no enrichment, rewritten tool descriptions and a late context block under cold and warm cache conditions. We also vary the number of registered tools.
+
+\paragraph{Metrics.} Tool selection accuracy, argument accuracy, stale or out-of-scope memory use, clarification requests, model round trips, tool calls, total and cached tokens, and latency.
+
+\paragraph{Tuning.} Weights, thresholds and decay rates are chosen on a development split and fixed before testing.
+
+\section{Results and Discussion}
+No experiments have been run yet.
+
+\section{Limitations}
+The method has not been evaluated. It depends on accurate extraction of intent, keys, scopes and values. Eligibility enrichment requires providers or developers to declare context fields and predicates. Stored information can become outdated before it is detected, and persistent user data raises privacy and security risks. The scoring functions have many parameters, and simpler rules may perform as well. Grouping similar tools behind a common abstraction is left to future work.
+
+\section{Conclusion}
+We proposed TriGate-MCP, which links persistent memory to tool parameters and eligibility conditions through three gates with separate privileges. Whether it improves accuracy or reduces cost is an open question that the planned experiments are designed to test.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+% Uncomment when the checklist is ready.
+% \newpage
+% \input{checklist.tex}
+
+\end{document}
